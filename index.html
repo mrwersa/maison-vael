@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maison Vael — Parfums de l'ombre</title>
+<meta name="description" content="Maison Vael — six fragrances for her, for him, for anyone. Perfumes composed like memories: slow, dark, and impossible to forget.">
+<meta name="theme-color" content="#0a0908">
+<meta property="og:title" content="Maison Vael — Parfums de l'ombre">
+<meta property="og:description" content="Six fragrances composed like memories. Pour elle, pour lui, pour tous.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0908'/%3E%3Cpath d='M8 9l8 15 8-15' fill='none' stroke='%23c9ad7c' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Hanken+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="is-intro">
+<a class="skip" href="#collection">Skip to the collection</a>
+<canvas id="smoke" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="cursor" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <button class="nav__menu" id="menuBtn" aria-expanded="false" aria-controls="menu"><span>Menu</span></button>
+  <nav class="nav__side nav__side--l" aria-label="Primary">
+    <a href="#collection" data-gender="elle">Pour Elle</a>
+    <a href="#collection" data-gender="lui">Pour Lui</a>
+  </nav>
+  <a class="nav__mark" href="#top" aria-label="Maison Vael, home">VAEL</a>
+  <div class="nav__side nav__side--r">
+    <a href="#cercle">Le Cercle</a>
+    <button class="sound" id="sound" aria-pressed="false" aria-label="Ambient sound"><i></i><i></i><i></i><i></i></button>
+  </div>
+</header>
+
+<div class="menu" id="menu" hidden>
+  <a href="#collection" data-gender="elle">Pour Elle</a>
+  <a href="#collection" data-gender="lui">Pour Lui</a>
+  <a href="#heures">Choose an hour</a>
+  <a href="#atelier">L'Atelier</a>
+  <a href="#cercle">Le Cercle</a>
+</div>
+
+<main id="top">
+  <!-- INTRO / HERO -->
+  <section class="hero" data-palette="hero" aria-label="Maison Vael">
+    <div class="drop" aria-hidden="true"><span class="drop__line"></span><span class="drop__dot"></span></div>
+    <h1 class="wordmark" aria-label="Vael">
+      <span class="wordmark__row" aria-hidden="true"><span>V</span><span>A</span><span>E</span><span>L</span></span>
+    </h1>
+    <p class="hero__sub"><span>Maison de parfum</span><i></i><span>Paris · MMXXV</span></p>
+    <p class="hero__line">Parfums de l'ombre.</p>
+    <div class="hero__scroll" aria-hidden="true"><span>Descend</span><i></i></div>
+  </section>
+
+  <!-- MANIFESTO -->
+  <section class="manifesto" id="manifeste" data-palette="manifesto">
+    <div class="manifesto__stick">
+      <p class="eyebrow">Manifeste</p>
+      <p class="manifesto__text" id="manifestoText">We do not make perfume to be noticed. We make it to be remembered — the way a room is remembered after someone has left it. A warmth on a collar. A name you cannot quite say. Six fragrances, composed slowly, for whoever you become at night.</p>
+    </div>
+  </section>
+
+  <!-- COLLECTION -->
+  <section class="collection" id="collection" data-palette="collection" aria-label="The collection">
+    <div class="stage">
+      <div class="stage__top">
+        <p class="eyebrow">La Collection <span class="muted">— six compositions</span></p>
+        <ol class="rail" id="rail" aria-label="Fragrances"></ol>
+      </div>
+      <div class="names" id="names" aria-hidden="true"></div>
+      <div class="bottles" id="bottles"></div>
+      <div class="info" id="info" aria-live="polite"></div>
+      <div class="stage__bar"><i id="bar"></i></div>
+    </div>
+  </section>
+
+  <!-- HOURS -->
+  <section class="hours" id="heures" data-palette="hours">
+    <div class="hours__in">
+      <p class="eyebrow">Une heure, un parfum</p>
+      <h2 class="hours__title">What hour<br><em>are you?</em></h2>
+      <div class="hours__list" role="tablist" aria-label="Choose an hour of the day">
+        <button role="tab" aria-selected="true" data-h="0">Aube</button>
+        <button role="tab" aria-selected="false" data-h="1">Midi</button>
+        <button role="tab" aria-selected="false" data-h="2">Crépuscule</button>
+        <button role="tab" aria-selected="false" data-h="3">Minuit</button>
+      </div>
+      <div class="hours__answer" id="hoursAnswer" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ATELIER -->
+  <section class="atelier" id="atelier" data-palette="atelier">
+    <div class="atelier__grid">
+      <div class="atelier__lead">
+        <p class="eyebrow eyebrow--ink">L'Atelier</p>
+        <h2 class="atelier__title">Every flacon begins as a <em>silence</em> we refuse to fill with noise.</h2>
+        <p class="atelier__p">Each composition takes eighteen months and rarely more than twelve raw materials. We macerate for ninety days, in the dark, then rest the juice another thirty. Nothing is hurried. Nothing is added to be loud.</p>
+      </div>
+      <ul class="atelier__list">
+        <li><span>01</span><b>Rose de Mai</b><em>Grasse, harvested before dawn</em></li>
+        <li><span>02</span><b>Santal blanc</b><em>Mysore, aged eight years</em></li>
+        <li><span>03</span><b>Vétiver de Haïti</b><em>Distilled twice, never rushed</em></li>
+        <li><span>04</span><b>Ambre gris</b><em>Washed ashore, patient as stone</em></li>
+        <li><span>05</span><b>Fleur de sel</b><em>Guérande, hand-raked</em></li>
+        <li><span>06</span><b>Bouleau fumé</b><em>Finland, smoked over embers</em></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CERCLE -->
+  <section class="cercle" id="cercle" data-palette="cercle">
+    <div class="cercle__in">
+      <div class="cercle__l">
+      <p class="eyebrow">Le Cercle</p>
+      <h2 class="cercle__title">Not for everyone.<br><em>Perhaps for you.</em></h2>
+      <p class="cercle__p">Members receive a discovery set of all six fragrances, first access to limited editions, and a private invitation to the atelier. We write rarely.</p>
+      </div>
+      <form class="form" id="form" novalidate>
+        <label class="field"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label>
+        <label class="field"><span>Your email</span><input type="email" name="email" autocomplete="email" required></label>
+        <label class="field"><span>I am drawn to</span>
+          <select name="drawn" id="drawn"></select>
+        </label>
+        <button class="btn" type="submit"><span>Request an invitation</span><i></i></button>
+        <p class="form__msg" id="formMsg" role="status"></p>
+      </form>
+    </div>
+    <footer class="foot">
+      <div class="foot__big" aria-hidden="true">Vael</div>
+      <div class="foot__row">
+        <span>© MMXXV Maison Vael — placeholder brand, replaceable content</span>
+        <span><a href="#top">Retour en haut ↑</a></span>
+      </div>
+    </footer>
+  </section>
+</main>
+<script src="main.js"></script>
+</body>
+</html>
