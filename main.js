@@ -199,11 +199,21 @@ function onScroll() {
 }
 addEventListener('scroll', onScroll, { passive: true });
 
-let gliding = 0;
+let gliding = 0, veiling = false;
+const veil = document.createElement('div'); veil.className = 'veil'; veil.setAttribute('aria-hidden', 'true'); body.appendChild(veil);
+function veilJump(y) {
+  if (veiling) return; veiling = true; gliding = 0;
+  veil.classList.add('on');
+  setTimeout(() => {
+    scrollTo(0, y); onScroll();
+    setTimeout(() => { veil.classList.remove('on'); setTimeout(() => veiling = false, 500); }, 120);
+  }, 420);
+}
 function glide(y) {
   y = Math.max(0, Math.round(y));
   if (reduce) { scrollTo(0, y); return; }
   const from = scrollY, dist = y - from; if (Math.abs(dist) < 2) return;
+  if (Math.abs(dist) > innerHeight * 1.5) { veilJump(y); return; }
   const dur = clamp(500 + Math.abs(dist) * .35, 700, 2200), t0 = performance.now(), id = ++gliding;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const stop = () => { gliding = 0; };
