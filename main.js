@@ -146,11 +146,23 @@ void main(){
   ['uRes', 'uMouse', 'uTime', 'uBloom', 'uInt', 'uA', 'uB'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
 } else { body.classList.add('nogl'); canvas.style.display = 'none'; document.documentElement.style.background = 'radial-gradient(120% 90% at 50% 20%,#2a1f18,#0a0908 70%)'; }
 
-let scale = innerWidth < 860 ? .4 : .55;
+// Adaptive resolution: start sharp, step down only if this device can't hold ~45fps.
+const fixq = parseFloat(new URLSearchParams(location.search).get('fixq'));
+let scale = fixq || (innerWidth < 860 ? .85 : .75), slow = 0, fcount = 0, tAcc = 0;
+const MAXPX = 1.1e6;
 function resize() {
-  const w = Math.max(2, Math.floor(innerWidth * scale)), hh = Math.max(2, Math.floor(innerHeight * scale));
+  let s = scale; const px = innerWidth * innerHeight * s * s;
+  if (px > MAXPX) s *= Math.sqrt(MAXPX / px);
+  const w = Math.max(2, Math.floor(innerWidth * s)), hh = Math.max(2, Math.floor(innerHeight * s));
   canvas.width = w; canvas.height = hh;
   if (gl) gl.viewport(0, 0, w, hh);
+}
+function adapt(dt) {
+  if (fixq || dt > 250 || (!introDone && performance.now() - startT < 1500)) return;
+  tAcc += dt; fcount++;
+  if (fcount < 40) return;
+  const avg = tAcc / fcount; fcount = 0; tAcc = 0;
+  if (avg > 24 && scale > .45) { scale = Math.max(.45, scale - .15); resize(); }
 }
 addEventListener('resize', resize); resize();
 
@@ -240,6 +252,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (!vis) return;
   const t = (now - startT) / 1000;
+  adapt(now - last); last = now;
   if (!introDone) bloom = clamp((t - 1.85) / 3.2, 0, 1), bloom = 1 - Math.pow(1 - bloom, 3);
   const pal = activePalette(), a = hex(pal.A), b = hex(pal.B), k = .045;
   for (let j = 0; j < 3; j++) { col.A[j] = lerp(col.A[j], a[j], k); col.B[j] = lerp(col.B[j], b[j], k); }
@@ -257,7 +270,8 @@ function frame(now) {
   if (cur >= 0) {
     const mx = mouse.sx / innerWidth - .5, my = mouse.sy / innerHeight - .5;
     const sv = botEls[cur].querySelector('svg');
-    sv.style.transform = `perspective(900px) rotateY(${mx * 16}deg) rotateX(${-my * 8}deg) translateY(${Math.sin(now / 1800) * 5}px)`;
+    // 2D only: 3D/perspective transforms make browsers rasterise the SVG at low resolution
+    sv.style.transform = `translate(${(mx * 14).toFixed(2)}px,${(my * 8 + Math.sin(now / 1800) * 5).toFixed(2)}px) rotate(${(mx * 2.2).toFixed(3)}deg)`;
   }
   // cursor
   cursorX = lerp(cursorX, mouse.x, .25); cursorY = lerp(cursorY, mouse.y, .25);
