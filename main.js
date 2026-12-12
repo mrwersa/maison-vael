@@ -203,14 +203,14 @@ const veil = document.createElement('div'); veil.className = 'veil'; veil.setAtt
 // fade out 300ms -> jump unseen -> fade in 500ms. A new click mid-fade just retargets.
 function glide(y) {
   y = Math.max(0, Math.round(y));
-  if (reduce) { scrollTo(0, y); return; }
+  if (reduce) { closeMenu(); scrollTo(0, y); return; }
   veilTarget = y;
   if (veiling) return;
   if (Math.abs(y - scrollY) < 2) return;
   veiling = true;
   veil.classList.add('on');
   setTimeout(() => {
-    scrollTo(0, veilTarget); onScroll();
+    closeMenu(); scrollTo(0, veilTarget); onScroll();
     setTimeout(() => { veil.classList.remove('on'); setTimeout(() => veiling = false, 500); }, 100);
   }, 300);
 }
@@ -220,12 +220,11 @@ function toFrag(i) {
   glide(y);
 }
 railB.forEach(b => b.addEventListener('click', () => toFrag(+b.dataset.i)));
-$$('[data-gender]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); closeMenu(); toFrag(a.dataset.gender === 'elle' ? 0 : 3); }));
+$$('[data-gender]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); toFrag(a.dataset.gender === 'elle' ? 0 : 3); }));
 $$('a[href^="#"]:not([data-gender])').forEach(a => a.addEventListener('click', e => {
-  closeMenu();
   const s = a.dataset.sample;
   if (s !== undefined) $('#drawn').value = s;
-  const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault();
+  const t = $(a.getAttribute('href')); if (!t) { closeMenu(); return; } e.preventDefault();
   const y = a.getAttribute('href') === '#top' ? 0 : t.getBoundingClientRect().top + scrollY;
   glide(y);
 }));
@@ -284,11 +283,16 @@ setTimeout(startIntro, 2500);
 // allow fast-forward
 ['wheel', 'touchmove', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!introDone && performance.now() - startT > 3600) endIntro(); }, { passive: true }));
 
+/* ---------- SCROLL LOCK (intro, open menu, mid-transition) ---------- */
+const locked = () => !introDone || veiling || !menu.hidden;
+['touchmove', 'wheel'].forEach(ev => addEventListener(ev, e => { if (locked() && e.cancelable) e.preventDefault(); }, { passive: false }));
+addEventListener('keydown', e => { if (locked() && [' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home'].includes(e.key)) e.preventDefault(); });
+
 /* ---------- MENU ---------- */
 const menu = $('#menu'), menuBtn = $('#menuBtn');
-function closeMenu() { if (menu.hidden) return; menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.firstElementChild.textContent = 'Menu'; }
+function closeMenu() { if (menu.hidden) return; menu.hidden = true; body.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.firstElementChild.textContent = 'Menu'; }
 menuBtn.addEventListener('click', () => {
-  const open = menu.hidden; menu.hidden = !open;
+  const open = menu.hidden; menu.hidden = !open; body.classList.toggle('menu-open', open);
   menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.firstElementChild.textContent = open ? 'Close' : 'Menu';
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });

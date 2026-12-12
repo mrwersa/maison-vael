@@ -243,3 +243,5 @@ body:not(.is-intro) .drop{display:none}
 .veil{position:fixed;inset:0;z-index:70;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .3s ease}
 .veil.on{opacity:1;pointer-events:auto}
 .veil:not(.on){transition-duration:.5s}
+body.menu-open{overflow:hidden}
+html,body{overscroll-behavior-y:none}
