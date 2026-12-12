@@ -241,6 +241,6 @@ body:not(.is-intro) .drop{display:none}
   .hero__sub i{transform:none!important}
 }
 
-.veil{position:fixed;inset:0;z-index:70;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .45s ease}
+.veil{position:fixed;inset:0;z-index:70;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .3s ease}
 .veil.on{opacity:1;pointer-events:auto}
-.veil:not(.on){transition-duration:.7s}
+.veil:not(.on){transition-duration:.5s}

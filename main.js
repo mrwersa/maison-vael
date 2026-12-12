@@ -199,31 +199,22 @@ function onScroll() {
 }
 addEventListener('scroll', onScroll, { passive: true });
 
-let gliding = 0, veiling = false;
+let veiling = false, veilTarget = 0;
 const veil = document.createElement('div'); veil.className = 'veil'; veil.setAttribute('aria-hidden', 'true'); body.appendChild(veil);
-function veilJump(y) {
-  if (veiling) return; veiling = true; gliding = 0;
-  veil.classList.add('on');
-  setTimeout(() => {
-    scrollTo(0, y); onScroll();
-    setTimeout(() => { veil.classList.remove('on'); setTimeout(() => veiling = false, 500); }, 120);
-  }, 420);
-}
+// One transition for every in-page navigation, so timing is always identical:
+// fade out 300ms -> jump unseen -> fade in 500ms. A new click mid-fade just retargets.
 function glide(y) {
   y = Math.max(0, Math.round(y));
   if (reduce) { scrollTo(0, y); return; }
-  const from = scrollY, dist = y - from; if (Math.abs(dist) < 2) return;
-  if (Math.abs(dist) > innerHeight * 1.5) { veilJump(y); return; }
-  const dur = clamp(500 + Math.abs(dist) * .35, 700, 2200), t0 = performance.now(), id = ++gliding;
-  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const stop = () => { gliding = 0; };
-  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
-  (function step(now) {
-    if (gliding !== id) return;
-    const k = clamp((now - t0) / dur, 0, 1);
-    scrollTo(0, from + dist * ease(k));
-    if (k < 1) requestAnimationFrame(step); else gliding = 0;
-  })(t0);
+  veilTarget = y;
+  if (veiling) return;
+  if (Math.abs(y - scrollY) < 2) return;
+  veiling = true;
+  veil.classList.add('on');
+  setTimeout(() => {
+    scrollTo(0, veilTarget); onScroll();
+    setTimeout(() => { veil.classList.remove('on'); setTimeout(() => veiling = false, 500); }, 100);
+  }, 300);
 }
 function toFrag(i) {
   const cr = collection.getBoundingClientRect(), tot = cr.height - innerHeight;
