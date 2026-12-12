@@ -199,10 +199,26 @@ function onScroll() {
 }
 addEventListener('scroll', onScroll, { passive: true });
 
+let gliding = 0;
+function glide(y) {
+  y = Math.max(0, Math.round(y));
+  if (reduce) { scrollTo(0, y); return; }
+  const from = scrollY, dist = y - from; if (Math.abs(dist) < 2) return;
+  const dur = clamp(500 + Math.abs(dist) * .35, 700, 2200), t0 = performance.now(), id = ++gliding;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const stop = () => { gliding = 0; };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+  (function step(now) {
+    if (gliding !== id) return;
+    const k = clamp((now - t0) / dur, 0, 1);
+    scrollTo(0, from + dist * ease(k));
+    if (k < 1) requestAnimationFrame(step); else gliding = 0;
+  })(t0);
+}
 function toFrag(i) {
   const cr = collection.getBoundingClientRect(), tot = cr.height - innerHeight;
   const y = scrollY + cr.top + ((i + .5) / N) * tot;
-  scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+  glide(y);
 }
 railB.forEach(b => b.addEventListener('click', () => toFrag(+b.dataset.i)));
 $$('[data-gender]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); closeMenu(); toFrag(a.dataset.gender === 'elle' ? 0 : 3); }));
@@ -212,7 +228,7 @@ $$('a[href^="#"]:not([data-gender])').forEach(a => a.addEventListener('click', e
   if (s !== undefined) $('#drawn').value = s;
   const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault();
   const y = a.getAttribute('href') === '#top' ? 0 : t.getBoundingClientRect().top + scrollY;
-  scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+  glide(y);
 }));
 
 /* ---------- LOOP ---------- */
