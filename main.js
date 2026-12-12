@@ -205,13 +205,17 @@ function glide(y) {
   y = Math.max(0, Math.round(y));
   if (reduce) { closeMenu(); scrollTo(0, y); return; }
   veilTarget = y;
-  if (veiling) return;
-  if (Math.abs(y - scrollY) < 2) return;
+  if (veiling) return; // the running transition re-checks veilTarget when it finishes
+  if (Math.abs(y - scrollY) < 2) { closeMenu(); return; }
   veiling = true;
   veil.classList.add('on');
   setTimeout(() => {
-    closeMenu(); scrollTo(0, veilTarget); onScroll();
-    setTimeout(() => { veil.classList.remove('on'); setTimeout(() => veiling = false, 500); }, 100);
+    const to = veilTarget;
+    closeMenu(); scrollTo(0, to); onScroll();
+    setTimeout(() => {
+      veil.classList.remove('on');
+      setTimeout(() => { veiling = false; if (Math.abs(veilTarget - scrollY) > 2) glide(veilTarget); }, 500);
+    }, 100);
   }, 300);
 }
 function toFrag(i) {
