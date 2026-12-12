@@ -104,7 +104,7 @@ let U = {};
 if (gl) {
   const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const fs = `precision highp float;
-uniform vec2 uRes,uMouse;uniform float uTime,uBloom,uInt;uniform vec3 uA,uB;
+uniform vec2 uRes,uMouse;uniform float uTime,uBloom,uInt,uImpact;uniform vec3 uA,uB;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){v+=a*n(p);p=m*p;a*=.5;}return v;}
@@ -129,6 +129,13 @@ void main(){
   col+=mix(uB,uA,r.y)*core*.95*uInt;
   col+=uA*md*.07*uInt;
   col=mix(vec3(.032,.028,.025),col,mask);
+  if(uImpact>=0.){
+    float r=length(uv);
+    float core=exp(-r*r*(520./(1.+uImpact*5.)))*exp(-uImpact*2.4)*1.5;
+    float halo=exp(-r*2.6)*exp(-uImpact*3.)*.28;
+    float ring=exp(-pow((r-uImpact*.5)*11.,2.))*exp(-uImpact*1.5)*.45;
+    col+=vec3(1.,.87,.6)*(core+halo+ring);
+  }
   float v=smoothstep(1.35,.25,length(uv*vec2(.8,1.)));
   col*=.45+.55*v;
   col+=(h(gl_FragCoord.xy+uTime)-.5)*.018;
@@ -143,7 +150,7 @@ void main(){
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  ['uRes', 'uMouse', 'uTime', 'uBloom', 'uInt', 'uA', 'uB'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+  ['uRes', 'uMouse', 'uTime', 'uBloom', 'uInt', 'uImpact', 'uA', 'uB'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
 } else { body.classList.add('nogl'); canvas.style.display = 'none'; document.documentElement.style.background = 'radial-gradient(120% 90% at 50% 20%,#2a1f18,#0a0908 70%)'; }
 
 // Adaptive resolution: start sharp, step down only if this device can't hold ~45fps.
@@ -262,6 +269,7 @@ function frame(now) {
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform2f(U.uMouse, mouse.sx * canvas.width / innerWidth, (innerHeight - mouse.sy) * canvas.height / innerHeight);
     gl.uniform1f(U.uTime, reduce ? 20 : now / 1000 + 20);
+    gl.uniform1f(U.uImpact, (!reduce && t > 1.95 && t < 7) ? t - 1.95 : -1);
     gl.uniform1f(U.uBloom, bloom); gl.uniform1f(U.uInt, col.i);
     gl.uniform3fv(U.uA, col.A); gl.uniform3fv(U.uB, col.B);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

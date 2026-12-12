@@ -66,11 +66,11 @@ section{position:relative;z-index:2}
 .hero{height:100svh;min-height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
 .drop{position:absolute;left:50%;top:0;height:50%;width:1px;transform:translateX(-50%);pointer-events:none}
 .drop__line{position:absolute;left:0;top:0;width:1px;height:100%;background:linear-gradient(to bottom,transparent,rgba(233,225,211,.9));transform-origin:top;transform:scaleY(0);opacity:0}
-.drop__dot{position:absolute;left:-3px;bottom:-3px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 30px 10px rgba(255,235,200,.55);opacity:0}
+.drop__dot{position:absolute;left:-3px;bottom:-3px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px rgba(255,235,200,.6);opacity:0}
 .is-intro.go .drop__line{animation:fall 1.5s cubic-bezier(.6,0,.4,1) .5s forwards}
-.is-intro.go .drop__dot{animation:dot 3.6s ease .5s forwards}
+.is-intro.go .drop__dot{animation:dot 2.4s ease .5s forwards}
 @keyframes fall{0%{transform:scaleY(0);opacity:1}85%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
-@keyframes dot{0%,40%{opacity:0;transform:scale(.4)}48%{opacity:1;transform:scale(1)}60%{transform:scale(7);opacity:.9}100%{transform:scale(14);opacity:0}}
+@keyframes dot{0%,50%{opacity:0}58%{opacity:1}75%,100%{opacity:0}}
 body:not(.is-intro) .drop{display:none}
 .wordmark{font-family:var(--serif);font-weight:400;font-size:clamp(4.6rem,19vw,17rem);line-height:1;letter-spacing:.02em}
 .wordmark__row{display:inline-flex;padding-left:.1em}
