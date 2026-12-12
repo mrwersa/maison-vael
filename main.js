@@ -156,11 +156,11 @@ addEventListener('resize', resize); resize();
 
 /* ---------- STATE ---------- */
 const PAL = {
-  hero: { A: '#c9ad7c', B: '#4a3220', i: .9 },
+  hero: { A: '#c9ad7c', B: '#4a3220', i: .72 },
   manifesto: { A: '#9a7a62', B: '#2e2438', i: .6 },
   hours: { A: HOURS[0].A, B: HOURS[0].B, i: .42 },
-  atelier: { A: '#c9ad7c', B: '#3a2a20', i: .3 },
-  cercle: { A: '#c9ad7c', B: '#4a2430', i: .42 }
+  atelier: { A: '#c9ad7c', B: '#3a2a20', i: .5 },
+  cercle: { A: '#c9ad7c', B: '#4a2430', i: .36 }
 };
 const col = { A: hex('#c9ad7c'), B: hex('#4a3220'), i: .9 };
 let hourIdx = 0, bloom = reduce ? 1 : 0, mouse = { x: innerWidth / 2, y: innerHeight / 2, sx: innerWidth / 2, sy: innerHeight / 2 }, startT = performance.now(), introDone = reduce;
@@ -194,8 +194,6 @@ function onScroll() {
   if (cr.top < vh * .6 && cr.bottom > vh * .4) setFrag(Math.min(N - 1, Math.floor(p * N)));
   else if (cr.top >= vh * .6) setFrag(0);
   $('#bar').style.transform = `scaleX(${clamp(-cr.top / tot, 0, 1)})`;
-  const ar = $('.atelier').getBoundingClientRect(); atelierCovers = ar.top < -10 && ar.bottom > vh + 10;
-  body.classList.toggle('light-nav', ar.top < 36 && ar.bottom > 36);
 }
 addEventListener('scroll', onScroll, { passive: true });
 

@@ -37,10 +37,7 @@ em{font-style:italic;font-family:var(--serif)}
   font-size:11px;letter-spacing:.24em;text-transform:uppercase;opacity:0;transform:translateY(-14px);transition:opacity 1.4s var(--ease),transform 1.4s var(--ease);pointer-events:none}
 body:not(.is-intro) .nav{opacity:1;transform:none;pointer-events:auto}
 .nav{transition:opacity 1.4s var(--ease),transform 1.4s var(--ease),color .5s}
-.light-nav .nav{color:var(--ink)}
-.light-nav .sound i{background:var(--ink)}
 .nav::before{content:"";position:absolute;inset:0 0 -30px;z-index:-1;background:linear-gradient(rgba(10,9,8,.75),transparent);pointer-events:none;transition:opacity .5s}
-.light-nav .nav::before{opacity:0}
 .nav__side{display:flex;gap:2.4em;align-items:center}
 .nav__side--r{justify-content:flex-end}
 .nav a,.nav__menu{position:relative;padding:6px 0}
@@ -166,19 +163,18 @@ body:not(.is-intro) .drop{display:none}
 .hours__links a small{font-family:var(--sans);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
 .hours__links a:hover{padding-left:16px;color:var(--brass)}
 
-/* ATELIER (light) */
-.atelier{background:var(--bone);color:var(--ink);padding:18vh var(--pad)}
-.atelier::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 80% 0,rgba(201,173,124,.28),transparent 60%)}
+/* ATELIER */
+.atelier{padding:18vh var(--pad)}
 .atelier__grid{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(40px,8vw,140px);position:relative}
 .atelier__title{max-width:12em;font-family:var(--serif);font-weight:400;font-size:clamp(2rem,4.6vw,4.6rem);line-height:1.04;letter-spacing:-.02em;margin:3vh 0 5vh}
-.atelier__title em{color:#8a6b34}
-.atelier__p{max-width:30em;color:#3b342b;font-size:1.05rem}
+.atelier__title em{color:var(--brass)}
+.atelier__p{max-width:30em;color:var(--bone2);font-size:1.05rem}
 .atelier__list{list-style:none;align-self:end}
-.atelier__list li{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;padding:18px 0;border-top:1px solid rgba(10,9,8,.2);transition:padding .6s var(--ease)}
-.atelier__list li:last-child{border-bottom:1px solid rgba(10,9,8,.2)}
-.atelier__list span{grid-row:1/3;font-family:var(--serif);font-size:13px;color:#8a6b34;padding-top:6px}
+.atelier__list li{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;padding:18px 0;border-top:1px solid rgba(233,225,211,.2);transition:padding .6s var(--ease)}
+.atelier__list li:last-child{border-bottom:1px solid rgba(233,225,211,.2)}
+.atelier__list span{grid-row:1/3;font-family:var(--serif);font-size:13px;color:var(--brass);padding-top:6px}
 .atelier__list b{font-family:var(--serif);font-weight:400;font-size:clamp(1.3rem,2.1vw,1.9rem)}
-.atelier__list em{font-family:var(--sans);font-style:normal;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6a5f4e}
+.atelier__list em{font-family:var(--sans);font-style:normal;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
 .atelier__list li:hover{padding-left:14px}
 
 /* CERCLE */
@@ -200,7 +196,7 @@ body:not(.is-intro) .drop{display:none}
 .form__msg{min-height:1.6em;font-family:var(--serif);font-style:italic;color:var(--brass)}
 .foot{margin-top:16vh;padding:0 var(--pad) 28px;position:relative}
 .foot__big{font-family:var(--serif);font-size:clamp(8rem,38vw,38rem);line-height:.74;letter-spacing:-.02em;text-align:center;color:transparent;-webkit-text-stroke:1px rgba(233,225,211,.22);user-select:none;margin-bottom:-.06em;height:.7em}
-.foot__row{display:flex;justify-content:space-between;gap:20px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);border-top:1px solid rgba(233,225,211,.14);padding-top:22px;position:relative;z-index:2;background:var(--ink)}
+.foot__row{display:flex;justify-content:space-between;gap:20px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);border-top:1px solid rgba(233,225,211,.14);padding-top:22px;position:relative;z-index:2}
 .foot__row a:hover{color:var(--bone)}
 
 /* reveal */
@@ -232,6 +228,9 @@ body:not(.is-intro) .drop{display:none}
   .atelier__grid,.cercle__in{grid-template-columns:1fr}
   .foot__row{flex-direction:column;gap:8px}
   .hero__line{bottom:calc(16vh + 20px)}
+  .wordmark{font-size:30vw}
+  .hero__sub{gap:.9em;font-size:10px;letter-spacing:.24em;padding:0 var(--pad);white-space:nowrap}
+  .hero__sub i{width:22px}
 }
 @media (max-height:640px) and (min-width:861px){.bottle{height:56vh}.stage__top{top:70px}}
 @media (prefers-reduced-motion:reduce){
