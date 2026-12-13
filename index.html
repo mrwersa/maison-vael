@@ -33,7 +33,7 @@
   </div>
 </header>
 
-<div class="menu" id="menu" hidden>
+<div class="menu" id="menu" aria-label="Site menu" hidden>
   <a href="#collection" data-gender="elle">Pour Elle</a>
   <a href="#collection" data-gender="lui">Pour Lui</a>
   <a href="#heures">Choose an hour</a>
@@ -81,12 +81,12 @@
       <p class="eyebrow">Une heure, un parfum</p>
       <h2 class="hours__title">What hour<br><em>are you?</em></h2>
       <div class="hours__list" role="tablist" aria-label="Choose an hour of the day">
-        <button role="tab" aria-selected="true" data-h="0">Aube</button>
-        <button role="tab" aria-selected="false" data-h="1">Midi</button>
-        <button role="tab" aria-selected="false" data-h="2">Crépuscule</button>
-        <button role="tab" aria-selected="false" data-h="3">Minuit</button>
+        <button role="tab" id="tab-0" aria-controls="hoursAnswer" aria-selected="true" data-h="0">Aube</button>
+        <button role="tab" id="tab-1" aria-controls="hoursAnswer" aria-selected="false" tabindex="-1" data-h="1">Midi</button>
+        <button role="tab" id="tab-2" aria-controls="hoursAnswer" aria-selected="false" tabindex="-1" data-h="2">Crépuscule</button>
+        <button role="tab" id="tab-3" aria-controls="hoursAnswer" aria-selected="false" tabindex="-1" data-h="3">Minuit</button>
       </div>
-      <div class="hours__answer" id="hoursAnswer" aria-live="polite"></div>
+      <div class="hours__answer" id="hoursAnswer" role="tabpanel" aria-live="polite"></div>
     </div>
   </section>
 
@@ -118,8 +118,8 @@
       <p class="cercle__p">Members receive a discovery set of all six fragrances, first access to limited editions, and a private invitation to our London atelier. We write rarely.</p>
       </div>
       <form class="form" id="form" novalidate>
-        <label class="field"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label>
-        <label class="field"><span>Your email</span><input type="email" name="email" autocomplete="email" required></label>
+        <label class="field"><span>Your name</span><input type="text" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" aria-describedby="formMsg" required></label>
+        <label class="field"><span>Your email</span><input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="254" aria-describedby="formMsg" required></label>
         <label class="field"><span>I am drawn to</span>
           <select name="drawn" id="drawn"></select>
         </label>

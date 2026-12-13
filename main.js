@@ -6,6 +6,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+try { history.scrollRestoration = 'manual'; } catch (e) {}
 const body = document.body;
 
 /* ---------- DATA ---------- */
@@ -99,9 +101,10 @@ function setFrag(i) {
 
 /* ---------- SHADER ---------- */
 const canvas = $('#smoke');
-const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-let U = {};
-if (gl) {
+let gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+let U = {}, glLost = false;
+function setupGL() {
+  document.documentElement.dataset.gl = 'ok';
   const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const fs = `precision highp float;
 uniform vec2 uRes,uMouse;uniform float uTime,uBloom,uInt,uImpact;uniform vec3 uA,uB;
@@ -151,27 +154,39 @@ void main(){
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   ['uRes', 'uMouse', 'uTime', 'uBloom', 'uInt', 'uImpact', 'uA', 'uB'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
-} else { body.classList.add('nogl'); canvas.style.display = 'none'; document.documentElement.style.background = 'radial-gradient(120% 90% at 50% 20%,#2a1f18,#0a0908 70%)'; }
+}
+if (gl) setupGL();
+else { document.documentElement.dataset.gl = 'none'; body.classList.add('nogl'); canvas.style.display = 'none'; document.documentElement.style.background = 'radial-gradient(120% 90% at 50% 20%,#2a1f18,#0a0908 70%)'; }
+// Mobile browsers drop the GL context when the tab is backgrounded: survive it.
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = true; document.documentElement.dataset.gl = 'lost'; });
+canvas.addEventListener('webglcontextrestored', () => { try { setupGL(); glLost = false; resize(true); } catch (err) { document.documentElement.dataset.gl = 'lost'; } });
 
 // Adaptive resolution: start sharp, step down only if this device can't hold ~45fps.
 const fixq = parseFloat(new URLSearchParams(location.search).get('fixq'));
 let scale = fixq || (innerWidth < 860 ? .85 : .75), slow = 0, fcount = 0, tAcc = 0;
 const MAXPX = 1.1e6;
-function resize() {
-  let s = scale; const px = innerWidth * innerHeight * s * s;
+let lastW = 0, lastH = 0;
+function resize(force) {
+  const W = innerWidth, H = innerHeight;
+  // A soft keyboard or collapsing URL bar only changes the height: don't reallocate (it flashes and wastes GPU).
+  if (!force && coarse && W === lastW && H < lastH && H > lastH * .45) return;
+  lastW = W; lastH = H;
+  let s = scale; const px = W * H * s * s;
   if (px > MAXPX) s *= Math.sqrt(MAXPX / px);
-  const w = Math.max(2, Math.floor(innerWidth * s)), hh = Math.max(2, Math.floor(innerHeight * s));
-  canvas.width = w; canvas.height = hh;
-  if (gl) gl.viewport(0, 0, w, hh);
+  const w = Math.max(2, Math.floor(W * s)), hh = Math.max(2, Math.floor(H * s));
+  canvas.width = w; canvas.height = hh; canvas.dataset.q = s.toFixed(2); canvas.dataset.px = w + 'x' + hh;
+  if (gl && !glLost) gl.viewport(0, 0, w, hh);
 }
 function adapt(dt) {
-  if (fixq || dt > 250 || (!introDone && performance.now() - startT < 1500)) return;
+  // very slow frames (250ms+) must count: that is exactly when we need to step down. Hidden tabs reset the clock instead.
+  if (fixq || dt > 5000 || (!introDone && performance.now() - startT < 1500)) return;
   tAcc += dt; fcount++;
-  if (fcount < 40) return;
+  if (fcount < 20) return;
   const avg = tAcc / fcount; fcount = 0; tAcc = 0;
-  if (avg > 24 && scale > .45) { scale = Math.max(.45, scale - .15); resize(); }
+  if (avg > 24 && scale > .45) { scale = Math.max(.45, scale - .15); resize(true); }
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', () => { resize(); if (innerWidth > 860) closeMenu(); });
+resize(true);
 
 /* ---------- STATE ---------- */
 const PAL = {
@@ -200,7 +215,6 @@ function activePalette() {
 }
 
 /* ---------- SCROLL ---------- */
-let atelierCovers = false;
 function onScroll() {
   const vh = innerHeight;
   // manifesto words
@@ -220,27 +234,30 @@ let veiling = false, veilTarget = 0;
 const veil = document.createElement('div'); veil.className = 'veil'; veil.setAttribute('aria-hidden', 'true'); body.appendChild(veil);
 // One transition for every in-page navigation, so timing is always identical:
 // fade out 300ms -> jump unseen -> fade in 500ms. A new click mid-fade just retargets.
-function glide(y) {
+let focusAfter = null;
+function landFocus() { const el = focusAfter; focusAfter = null; if (el) { if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } }
+function glide(y, focusEl) {
   y = Math.max(0, Math.round(y));
-  if (reduce) { closeMenu(); scrollTo(0, y); return; }
+  if (focusEl) focusAfter = focusEl;
+  if (reduce) { closeMenu(); scrollTo(0, y); landFocus(); return; }
   veilTarget = y;
   if (veiling) return; // the running transition re-checks veilTarget when it finishes
-  if (Math.abs(y - scrollY) < 2) { closeMenu(); return; }
-  veiling = true;
+  if (Math.abs(y - scrollY) < 2) { closeMenu(); landFocus(); return; }
+  veiling = true; syncLock();
   veil.classList.add('on');
   setTimeout(() => {
     const to = veilTarget;
-    closeMenu(); scrollTo(0, to); onScroll();
+    closeMenu(); scrollTo(0, to); onScroll(); landFocus();
     setTimeout(() => {
       veil.classList.remove('on');
-      setTimeout(() => { veiling = false; if (Math.abs(veilTarget - scrollY) > 2) glide(veilTarget); }, 500);
+      setTimeout(() => { veiling = false; syncLock(); if (Math.abs(veilTarget - scrollY) > 2) glide(veilTarget); }, 500);
     }, 100);
   }, 300);
 }
 function toFrag(i) {
   const cr = collection.getBoundingClientRect(), tot = cr.height - innerHeight;
   const y = scrollY + cr.top + ((i + .5) / N) * tot;
-  glide(y);
+  glide(y, collection);
 }
 railB.forEach(b => b.addEventListener('click', () => toFrag(+b.dataset.i)));
 $$('[data-gender]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); toFrag(a.dataset.gender === 'elle' ? 0 : 3); }));
@@ -249,12 +266,12 @@ $$('a[href^="#"]:not([data-gender])').forEach(a => a.addEventListener('click', e
   if (s !== undefined) $('#drawn').value = s;
   const t = $(a.getAttribute('href')); if (!t) { closeMenu(); return; } e.preventDefault();
   const y = a.getAttribute('href') === '#top' ? 0 : t.getBoundingClientRect().top + scrollY;
-  glide(y);
+  glide(y, t);
 }));
 
 /* ---------- LOOP ---------- */
 let last = performance.now(), vis = true;
-document.addEventListener('visibilitychange', () => vis = !document.hidden);
+document.addEventListener('visibilitychange', () => { vis = !document.hidden; last = performance.now(); fcount = 0; tAcc = 0; });
 function frame(now) {
   requestAnimationFrame(frame);
   if (!vis) return;
@@ -265,7 +282,7 @@ function frame(now) {
   for (let j = 0; j < 3; j++) { col.A[j] = lerp(col.A[j], a[j], k); col.B[j] = lerp(col.B[j], b[j], k); }
   col.i = lerp(col.i, pal.i, k);
   mouse.sx = lerp(mouse.sx, mouse.x, .06); mouse.sy = lerp(mouse.sy, mouse.y, .06);
-  if (gl && !atelierCovers) {
+  if (gl && !glLost) {
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform2f(U.uMouse, mouse.sx * canvas.width / innerWidth, (innerHeight - mouse.sy) * canvas.height / innerHeight);
     gl.uniform1f(U.uTime, reduce ? 20 : now / 1000 + 20);
@@ -294,7 +311,15 @@ document.addEventListener('pointerover', e => cursorEl.classList.toggle('big', !
 document.addEventListener('mouseleave', () => cursorEl.classList.remove('on'));
 
 /* ---------- INTRO ---------- */
-function endIntro() { introDone = true; body.classList.remove('is-intro'); onScroll(); }
+function endIntro() {
+  if (introDone && !body.classList.contains('is-intro')) return;
+  introDone = true; body.classList.remove('is-intro'); syncLock(); onScroll();
+  setTimeout(() => body.classList.add('ready'), 1500);   // after the slow reveal, nav transitions become snappy
+  // honour a deep link such as /#cercle once the intro has played
+  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) {}
+  const el = h && document.getElementById(h);
+  if (el) setTimeout(() => glide(el.getBoundingClientRect().top + scrollY, el), 250);
+}
 document.fonts && document.fonts.ready ? document.fonts.ready.then(startIntro) : startIntro();
 let started = false;
 function startIntro() {
@@ -310,47 +335,108 @@ setTimeout(startIntro, 2500);
 ['wheel', 'touchmove', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!introDone && performance.now() - startT > 3600) endIntro(); }, { passive: true }));
 
 /* ---------- SCROLL LOCK (intro, open menu, mid-transition) ---------- */
+// Done with CSS (overflow + touch-action) rather than preventDefault() on wheel/touchmove:
+// non-passive listeners force the browser off its fast scrolling path on phones.
+const menu = $('#menu'), menuBtn = $('#menuBtn');
 const locked = () => !introDone || veiling || !menu.hidden;
-['touchmove', 'wheel'].forEach(ev => addEventListener(ev, e => { if (locked() && e.cancelable) e.preventDefault(); }, { passive: false }));
-addEventListener('keydown', e => { if (locked() && [' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home'].includes(e.key)) e.preventDefault(); });
+function syncLock() { document.documentElement.classList.toggle('is-locked', locked()); }
+const interactive = el => el && el.closest && el.closest('a,button,input,select,textarea,summary,[role=tab]');
+addEventListener('keydown', e => {
+  if (!locked() || e.defaultPrevented) return;
+  // never swallow Space/Enter on a control: that would stop the Menu button from closing the menu
+  if (e.key === ' ' && interactive(e.target)) return;
+  if ([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home'].includes(e.key) && !interactive(e.target)) e.preventDefault();
+});
 
 /* ---------- MENU ---------- */
-const menu = $('#menu'), menuBtn = $('#menuBtn');
-function closeMenu() { if (menu.hidden) return; menu.hidden = true; body.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.firstElementChild.textContent = 'Menu'; }
-menuBtn.addEventListener('click', () => {
-  const open = menu.hidden; menu.hidden = !open; body.classList.toggle('menu-open', open);
-  menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.firstElementChild.textContent = open ? 'Close' : 'Menu';
+function closeMenu(restoreFocus) {
+  if (menu.hidden) return;
+  menu.hidden = true; body.classList.remove('menu-open'); syncLock();
+  menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.firstElementChild.textContent = 'Menu';
+  if (restoreFocus) menuBtn.focus();
+}
+function openMenu() {
+  menu.hidden = false; body.classList.add('menu-open'); syncLock();
+  menuBtn.setAttribute('aria-expanded', 'true'); menuBtn.firstElementChild.textContent = 'Close';
+  const first = menu.querySelector('a'); if (first) first.focus({ preventScroll: true });
+}
+menuBtn.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu(true)));
+addEventListener('keydown', e => {
+  if (menu.hidden) return;
+  if (e.key === 'Escape') { closeMenu(true); return; }
+  if (e.key === 'Tab') {   // keep keyboard focus inside the open menu
+    const f = [menuBtn, ...menu.querySelectorAll('a')], i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+  }
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 menuBtn.style.zIndex = 55; menuBtn.style.position = 'relative';
 
 /* ---------- HOURS ---------- */
 const ans = $('#hoursAnswer'), hb = $$('.hours__list button');
-function setHour(i) {
+function setHour(i, focus) {
   hourIdx = i; PAL.hours.A = HOURS[i].A; PAL.hours.B = HOURS[i].B;
-  hb.forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+  hb.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+  ans.setAttribute('aria-labelledby', hb[i].id);
   const H = HOURS[i];
   ans.innerHTML = `<p>${H.t}</p><div class="hours__links">${H.pick.map(k => `<a href="#collection" data-go="${k}"><span>${F[k].name}</span><small>${GL[F[k].g]}</small></a>`).join('')}</div>`;
   $$('[data-go]', ans).forEach(a => a.addEventListener('click', e => { e.preventDefault(); toFrag(+a.dataset.go); }));
+  if (focus) hb[i].focus();
 }
-hb.forEach((b, i) => b.addEventListener('click', () => setHour(i)));
+hb.forEach((b, i) => {
+  b.addEventListener('click', () => setHour(i));
+  b.addEventListener('keydown', e => {
+    const n = hb.length; let k = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') k = (i + 1) % n;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') k = (i + n - 1) % n;
+    else if (e.key === 'Home') k = 0; else if (e.key === 'End') k = n - 1;
+    if (k !== null) { e.preventDefault(); setHour(k, true); }
+  });
+});
 setHour(0);
 
 /* ---------- FORM ---------- */
-$('#form').addEventListener('submit', e => {
+const EMAIL = /^[\p{L}\p{N}._%+'-]+@(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+\p{L}{2,}$/u;
+let lastSent = 0;
+const form = $('#form'), nameIn = form.elements.name, mailIn = form.elements.email, msg = $('#formMsg');
+function mark(el, bad) { el.classList.toggle('bad', bad); bad ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid'); }
+[nameIn, mailIn].forEach(el => el.addEventListener('input', () => { if (el.classList.contains('bad')) mark(el, false); }));
+nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mailIn.focus(); } });
+form.addEventListener('submit', e => {
   e.preventDefault();
-  const f = e.target, n = f.elements.name, m = f.elements.email, msg = $('#formMsg');
-  const okM = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.value);
-  n.classList.toggle('bad', !n.value.trim()); m.classList.toggle('bad', !okM);
-  if (!n.value.trim() || !okM) { msg.textContent = 'Please share your name and a valid email.'; return; }
-  msg.textContent = `Merci, ${n.value.trim().split(' ')[0]}. Your invitation will find you.`;
-  f.reset();
+  const n = nameIn.value.trim(), m = mailIn.value.trim();
+  if (!n && !m && Date.now() - lastSent < 2500) return;   // an accidental double-tap on the emptied form must not replace the success message
+  const okN = n.length > 0, okM = EMAIL.test(m) && m.length <= 254;
+  mark(nameIn, !okN); mark(mailIn, !okM);
+  if (!okN || !okM) { msg.textContent = 'Please share your name and a valid email.'; (okN ? mailIn : nameIn).focus(); return; }
+  const first = n.split(/\s+/)[0], short = first.length > 24 ? first.slice(0, 24) + '…' : first;
+  msg.textContent = `Merci, ${short}. Your invitation will find you.`;
+  lastSent = Date.now(); form.reset();
 });
+// Phones: while the on-screen keyboard is up, step the fixed nav out of the way.
+// Based on the viewport actually shrinking (Android resizes the page, iOS shrinks the visual viewport),
+// NOT on focus alone: Android's Back button hides the keyboard but leaves the field focused.
+if (coarse) {
+  const isField = el => el && el.matches && el.matches('input,select,textarea');
+  let maxH = innerHeight, seenW = innerWidth;
+  const kbOpen = () => {
+    if (!isField(document.activeElement)) return false;
+    if (innerWidth !== seenW) { seenW = innerWidth; maxH = innerHeight; }
+    maxH = Math.max(maxH, innerHeight);
+    const vv = window.visualViewport;
+    return innerHeight < maxH * .8 || !!(vv && vv.height < innerHeight * .8);
+  };
+  const sync = () => body.classList.toggle('kb', kbOpen());
+  document.addEventListener('focusin', () => setTimeout(sync, 60));
+  document.addEventListener('focusout', () => setTimeout(sync, 60));
+  addEventListener('resize', sync);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', sync);
+}
 
 /* ---------- REVEAL ---------- */
 $$('.eyebrow, .hours__title, .atelier__title, .atelier__p, .atelier__list li, .cercle__title, .cercle__p, .form .field, .form .btn').forEach(el => el.classList.add('rv'));
-const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .15 });
-$$('.rv').forEach((el, i) => { el.style.transitionDelay = (el.matches('.atelier__list li,.field') ? (i % 6) * 70 : 0) + 'ms'; io.observe(el); });
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .15 }) : null;
+$$('.rv').forEach((el, i) => { el.style.transitionDelay = (el.matches('.atelier__list li,.field') ? (i % 6) * 70 : 0) + 'ms'; io ? io.observe(el) : el.classList.add('in'); });
 
 /* ---------- SOUND ---------- */
 let ac, master, on = false;
